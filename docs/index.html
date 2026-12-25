@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Run-workflow explained</title>
+<meta name="claude:search" content="An illustrated beginner's guide to an agentic software workflow that takes a feature from a request to a merged pull request. Click through the stations of the line, follow the diagrams of the feedback loops and of what each check can catch, answer a few questions to find which command to type, and read every case. Looks like a transit line map in black, white and vermilion.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@700;800&family=Instrument+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#120d0b);--ink:light-dark(#111,#f4eeea);--mute:light-dark(#55504d,#bdb2ac);--line:light-dark(#e4e1df,#2d2320);--card:light-dark(#f5f3f2,#1d1613);--acc:#ff4a1c;--accInk:light-dark(#c2300c,#ff7a55)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif;font-weight:800;line-height:1.05;margin:0 0 .4em}
+h1{font-size:clamp(36px,6vw,56px)}h2{font-size:clamp(30px,4vw,44px)}h3{font-size:22px}
+p{max-width:70ch;margin:0 0 .8em}
+code{font:14px/1.4 ui-monospace,Consolas,monospace;background:var(--card);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.band{padding-block:clamp(28px,4vw,64px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.dark{background:#111;color:#f4eeea}.dark code{background:#2a2420}
+.acc{background:var(--acc);color:#fff}.acc code{background:rgba(0,0,0,.18);color:#fff}
+.lead{font-size:19px;color:var(--mute);max-width:60ch}
+.dark .lead,.acc .lead{color:inherit;opacity:.85}
+nav.scroll{display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);border-bottom:1px solid var(--line);background:var(--bg);white-space:nowrap}
+nav.scroll a{flex:none;color:var(--ink);text-decoration:none;padding:8px 12px;border-radius:999px;font-size:14px;border:1px solid var(--line)}
+nav.scroll a:hover,nav.scroll a:focus-visible{border-color:var(--acc);outline:none}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+.players{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px;margin-top:22px}
+.p{border-radius:14px;padding:16px 18px}
+.p b{display:block;font-family:"Sofia Sans Condensed",sans-serif;font-size:26px;line-height:1}
+.p small{display:block;font-size:14px;opacity:.8;margin:2px 0 8px}
+.you{background:#111;color:#fff}.claude{background:var(--acc);color:#fff}.wf{background:var(--bg);border:3px solid var(--ink)}
+:root[data-theme=dark] .you,.dark .you{background:#f4eeea;color:#111}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .you{background:#f4eeea;color:#111}}
+/* line map */
+.map{overflow-x:auto;margin-top:26px;padding-bottom:6px}
+.stations{position:relative;display:flex;gap:0;min-width:900px;padding:18px 0 6px}
+.stations::before{content:"";position:absolute;left:28px;right:28px;top:40px;height:12px;background:var(--acc);border-radius:6px}
+.st{flex:1;position:relative;background:none;border:0;color:var(--ink);font:inherit;cursor:pointer;padding:0 4px;text-align:center;min-height:44px}
+.st i{display:block;width:34px;height:34px;margin:7px auto 8px;border-radius:50%;background:var(--bg);border:5px solid var(--ink);position:relative}
+.st span{display:block;font-size:13px;line-height:1.2;font-weight:600}
+.st em{display:block;font-style:normal;font-size:12px;color:var(--mute)}
+.st[aria-selected=true] i{background:var(--acc);border-color:var(--acc);transform:scale(1.25)}
+.st:focus-visible{outline:3px solid var(--acc);outline-offset:2px;border-radius:8px}
+.panel{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:22px;margin-top:10px;background:var(--card);border-radius:16px;padding:clamp(16px,3vw,28px)}
+@media(max-width:760px){.panel{grid-template-columns:minmax(0,1fr)}}
+.panel h3{font-size:30px}
+.who{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.tag{font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px}
+.tag.y{background:#111;color:#fff}.tag.c{background:var(--acc);color:#fff}.tag.w{border:2px solid var(--ink)}
+:root[data-theme=dark] .tag.y{background:#f4eeea;color:#111}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .tag.y{background:#f4eeea;color:#111}}
+.panel ul{margin:0 0 12px;padding-left:20px}.panel li{margin:4px 0}
+.box{background:var(--bg);border-radius:12px;padding:14px 16px;margin-bottom:12px}
+.box h4{margin:0 0 6px;font-size:14px;color:var(--accInk)}
+.nav2{display:flex;gap:10px;margin-top:14px}
+button.btn{font:600 16px "Instrument Sans",sans-serif;min-height:44px;padding:0 18px;border-radius:999px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+button.btn.fill{background:var(--acc);border-color:var(--acc);color:#fff}
+button.btn:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+/* svg */
+figure{margin:18px 0 0}figcaption{color:var(--mute);font-size:15px;margin-top:8px;max-width:70ch}
+.svgwrap{overflow-x:auto}
+svg.loop{width:100%;min-width:640px;max-width:1000px;height:auto;color:var(--ink)}
+svg text{font:600 13px "Instrument Sans",sans-serif;fill:currentColor}
+/* grids */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px}
+.card{background:var(--card);border-radius:14px;padding:16px 18px}
+.card h3{margin-bottom:6px}
+.dark .card{background:#1f1a17}
+.big{font-family:"Sofia Sans Condensed",sans-serif;font-weight:800;font-size:44px;line-height:1;color:var(--acc)}
+/* steps rows */
+.rows{display:grid;gap:8px;margin-top:14px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:14px;padding:12px 16px;border-radius:12px;background:var(--card);align-items:center}
+@media(max-width:640px){.row{grid-template-columns:minmax(0,1fr)}}
+.row b{font-size:16px}
+/* chooser */
+.chooser{background:#111;color:#f4eeea;border-radius:16px;padding:clamp(16px,3vw,28px);margin-top:16px}
+.chooser .q{font-family:"Sofia Sans Condensed",sans-serif;font-size:28px;line-height:1.1;margin-bottom:14px}
+.chooser .btn{border-color:#f4eeea;background:transparent;color:#f4eeea;margin:0 8px 8px 0}
+.chooser .btn.fill{background:var(--acc);border-color:var(--acc)}
+.answer{font:600 20px ui-monospace,Consolas,monospace;background:var(--acc);color:#fff;padding:12px 16px;border-radius:10px;display:inline-block;margin:6px 0 10px;overflow-wrap:anywhere}
+.trail{font-size:14px;opacity:.75;margin-bottom:10px}
+/* options table */
+.tbl{overflow-x:auto;margin-top:14px}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:14px;color:var(--mute)}
+details{background:var(--card);border-radius:12px;padding:0 16px;margin-bottom:8px}
+summary{cursor:pointer;padding:14px 0;font-weight:600;min-height:44px;list-style-position:outside}
+summary b{color:var(--accInk);margin-right:6px}
+details[open]{padding-bottom:14px}
+pre{overflow-x:auto;background:var(--bg);border-radius:10px;padding:12px 14px;font:13px/1.5 ui-monospace,Consolas,monospace;margin:8px 0}
+.flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}
+.flow span{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:4px 9px;font-size:14px}
+.flow span.y{background:#111;color:#fff;border-color:#111}
+:root[data-theme=dark] .flow span.y{background:#f4eeea;color:#111}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .flow span.y{background:#f4eeea;color:#111}}
+.flow span.r{border-color:var(--acc);color:var(--accInk);font-weight:600}
+.flow s{text-decoration:none;color:var(--mute)}
+.dark .flow span{background:#2a2420;border-color:#3d322d;color:#f4eeea}.dark .flow span.y{background:#f4eeea;color:#111;border-color:#f4eeea}.dark .flow span.r{color:#ff8a66;border-color:#ff4a1c}.dark .flow s{color:#a89c95}.dark summary b{color:#ff8a66}.dark th{color:#b9aea8}.dark td,.dark th{border-color:#2d2420}
+.warn{border-left:6px solid var(--acc);padding:12px 16px;background:var(--card);border-radius:0 12px 12px 0;margin-top:14px}
+footer{padding:28px max(5vw,16px);color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
+@media(prefers-reduced-motion:no-preference){.st i{transition:transform .15s}}
+@media(max-width:600px){table{font-size:14px}}
+</style>
+</head>
+<body>
+
+<section class="band">
+<div class="wrap">
+<h1>Run-workflow, explained simply</h1>
+<p class="lead">You ask for a feature. Claude builds it in fixed steps. A strict script checks every step and refuses to move on without proof. You test the result in the app and merge.</p>
+
+<div class="players">
+<div class="p you"><b>You</b><small>the customer</small>Ask, answer a few questions, approve the plan, decide when something is stuck, test in the app, merge.</div>
+<div class="p claude"><b>Claude</b><small>the cook</small>Reads the code, writes the spec and the tasks, writes tests and code, commits, runs the code review.</div>
+<div class="p wf"><b>wf.py</b><small>the inspector</small>Keeps the notes, runs the checks, talks to GitHub, and stamps each step. No proof, no stamp. It cannot be talked out of it.</div>
+</div>
+
+<div class="map" role="tablist" aria-label="The steps of a run">
+<div class="stations" id="stations"></div>
+</div>
+<div class="panel" id="panel" role="tabpanel" aria-live="polite"></div>
+<div class="nav2"><button class="btn" id="prev" type="button">Previous</button><button class="btn fill" id="next" type="button">Next step</button></div>
+<p style="margin-top:10px;color:var(--mute);font-size:14px">Click a station, or use the left and right arrow keys.</p>
+</div>
+</section>
+
+<nav class="scroll" aria-label="Sections">
+<a href="#loop">The task loop</a><a href="#feedback">Feedback loops</a><a href="#verify">Verification</a><a href="#asked">When you are asked</a><a href="#type">What to type</a><a href="#cases">Every case</a><a href="#gates">The inspector's rules</a><a href="#kinds">Task kinds and checks</a><a href="#pr">The pull request</a><a href="#files">Where things live</a><a href="#improve">Improving it</a><a href="#words">Words</a>
+</nav>
+
+<section class="band" id="loop">
+<div class="wrap">
+<h2>The task loop: where most of the time goes</h2>
+<p>The feature is cut into small tasks. Claude does them one at a time, and every task goes round this loop. A task only leaves it through the inspector's stamp.</p>
+<figure>
+<div class="svgwrap">
+<svg class="loop" viewBox="0 0 800 320" role="img" aria-label="Each task: start, write code, commit, quick check. A failure loops back through a fix to the commit; after three fixes the task is blocked and you decide. A pass leads to evidence and the done stamp, then the next task.">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
+<marker id="arR" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ff4a1c"/></marker></defs>
+<g fill="none" stroke="currentColor" stroke-width="2.5">
+<rect x="20" y="40" width="130" height="46" rx="10"/>
+<rect x="180" y="40" width="130" height="46" rx="10"/>
+<rect x="340" y="40" width="130" height="46" rx="10"/>
+<rect x="500" y="40" width="130" height="46" rx="10" stroke="#ff4a1c" stroke-width="4"/>
+<rect x="660" y="40" width="130" height="46" rx="10" stroke-dasharray="6 5"/>
+<rect x="440" y="150" width="130" height="46" rx="10"/>
+<rect x="610" y="150" width="180" height="46" rx="10"/>
+<rect x="660" y="250" width="130" height="46" rx="10"/>
+<rect x="420" y="250" width="130" height="46" rx="10" stroke="#ff4a1c" stroke-width="4"/>
+<rect x="180" y="250" width="130" height="46" rx="10"/>
+</g>
+<g fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#ar)">
+<path d="M150 63H178"/><path d="M310 63H338"/><path d="M470 63H498"/><path d="M630 63H658"/>
+<path d="M725 86V248"/><path d="M660 273H552"/><path d="M420 273H312"/>
+<path d="M180 273H85V88"/>
+</g>
+<g fill="none" stroke="#ff4a1c" stroke-width="2.5" marker-end="url(#arR)">
+<path d="M545 86V148"/><path d="M440 173H405V88"/><path d="M570 173H608"/>
+</g>
+<text x="85" y="68" text-anchor="middle">task start</text>
+<text x="245" y="68" text-anchor="middle">write code</text>
+<text x="405" y="68" text-anchor="middle">commit</text>
+<text x="565" y="68" text-anchor="middle">quick check</text>
+<text x="725" y="62" text-anchor="middle">break the code</text>
+<text x="725" y="78" text-anchor="middle" style="font-weight:400">(tests-only tasks)</text>
+<text x="505" y="178" text-anchor="middle">fix + amend</text>
+<text x="700" y="170" text-anchor="middle">after 3 fixes: blocked,</text>
+<text x="700" y="186" text-anchor="middle">you decide</text>
+<text x="725" y="278" text-anchor="middle">evidence</text>
+<text x="485" y="278" text-anchor="middle">done (stamped)</text>
+<text x="245" y="278" text-anchor="middle">next task</text>
+<text x="644" y="54" text-anchor="middle" style="font-size:12px">pass</text>
+<text x="556" y="124" style="font-size:12px;fill:#ff4a1c">fail</text>
+</svg>
+</div>
+<figcaption>The red path is a failure: Claude fixes and amends the same commit, then checks again. Three fixes are allowed; after that the task is blocked and Claude asks you. "Done" is refused unless the check passed on that exact commit and the evidence is written down.</figcaption>
+</figure>
+<div class="grid" style="margin-top:20px">
+<div class="card"><h3>Evidence, in plain words</h3>For every acceptance criterion of the task, Claude writes how it is proven: <b>a test</b> that would fail if it broke (preferred), <b>a step for you in the app</b> (layout, real Firebase), or <b>another proof</b> (Gradle, docs). Tests named there must really exist.</div>
+<div class="card"><h3>Breaking the code on purpose</h3>A test that has only ever passed proves nothing. For tests-only tasks Claude flips a rule in the real code (for example <code>&gt;</code> becomes <code>&gt;=</code>), runs the test, sees it fail, and puts the code back. It never commits the broken version.</div>
+<div class="card"><h3>A bug found on the way</h3>Fixed in the same feature: a failing test first, then the fix, committed together, then <code>wf.py bug</code> writes it down so it shows in the pull request. Big or visible fixes: Claude asks you first.</div>
+</div>
+</div>
+</section>
+
+<section class="band" id="feedback" style="background:var(--card)">
+<div class="wrap">
+<h2>Our feedback loops: six ways to hear "this is wrong"</h2>
+<p>A feedback loop is: do something, check it, get a signal, fix it, check again. The task loop above is made of the short ones. The whole workflow has six, from very short to very long.</p>
+<figure>
+<div class="svgwrap">
+<svg class="loop" viewBox="0 0 990 425" role="img" aria-label="Six steps from left to right: write code, its own test, quick check, full check, code review, try the app. From each check a red path leads back to writing code. The later the check, the longer the path back.">
+<g fill="none" stroke="currentColor" stroke-width="2.5"><rect x="20" y="300" width="130" height="46" rx="10"/><rect x="184" y="300" width="130" height="46" rx="10"/><rect x="348" y="300" width="130" height="46" rx="10"/><rect x="512" y="300" width="130" height="46" rx="10"/><rect x="676" y="300" width="130" height="46" rx="10"/><rect x="840" y="300" width="130" height="46" rx="10"/></g>
+<g fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#ar)"><path d="M150 323H182"/><path d="M314 323H346"/><path d="M478 323H510"/><path d="M642 323H674"/><path d="M806 323H838"/><path d="M20 412H968"/></g>
+<g fill="none" stroke="#ff4a1c" stroke-width="2.5" marker-end="url(#arR)"><path d="M249 300V260Q249 250 239 250H138Q128 250 128 260V298"/><path d="M413 300V210Q413 200 403 200H116Q106 200 106 210V298"/><path d="M577 300V160Q577 150 567 150H94Q84 150 84 160V298"/><path d="M741 300V110Q741 100 731 100H72Q62 100 62 110V298"/><path d="M905 300V60Q905 50 895 50H50Q40 50 40 60V298"/></g>
+<text x="142" y="241" style="fill:var(--accInk)">test fails</text>
+<text x="142" y="191" style="fill:var(--accInk)">does not compile, or a test fails</text>
+<text x="142" y="141" style="fill:var(--accInk)">style, lint, code smell, architecture rule or test</text>
+<text x="142" y="91" style="fill:var(--accInk)">a finding: breaks a standard, or misses the spec</text>
+<text x="142" y="41" style="fill:var(--accInk)">looks or behaves wrong: becomes new tasks</text>
+<text x="85" y="328" text-anchor="middle">write code</text><text x="85" y="366" text-anchor="middle" style="font-weight:400">Claude</text>
+<text x="249" y="328" text-anchor="middle">its own test</text><text x="249" y="366" text-anchor="middle" style="font-weight:400">Gradle</text>
+<text x="413" y="328" text-anchor="middle">quick check</text><text x="413" y="366" text-anchor="middle" style="font-weight:400">wf.py</text>
+<text x="577" y="328" text-anchor="middle">full check</text><text x="577" y="366" text-anchor="middle" style="font-weight:400">wf.py</text>
+<text x="741" y="328" text-anchor="middle">code review</text><text x="741" y="366" text-anchor="middle" style="font-weight:400">2 reviewers</text>
+<text x="905" y="328" text-anchor="middle">try the app</text><text x="905" y="366" text-anchor="middle" style="font-weight:400">you</text>
+<text x="20" y="400" style="font-weight:400">found early: small and cheap to fix</text><text x="968" y="400" text-anchor="end" style="font-weight:400">found late: slow and costly to fix</text>
+</svg>
+</div>
+<figcaption>The straight path is the way forward, a red path is a problem going back to the code. Each check tries to catch a problem before the next, longer loop has to. The sixth loop, "break the code", checks the tests instead of the code, so it is only in the table.</figcaption>
+</figure>
+<div class="tbl"><table>
+<thead><tr><th>Loop</th><th>What it checks</th><th>What comes back</th><th>When it stops</th></tr></thead>
+<tbody>
+<tr><td><b>Its own test</b></td><td>one behaviour</td><td>a failing test</td><td>when the test passes. <code>tdd</code> tasks and bug fixes</td></tr>
+<tr><td><b>Quick check</b></td><td>one task, on its commit</td><td>the end of the error log</td><td>after 3 failed fixes the task is blocked and you decide</td></tr>
+<tr><td><b>Break the code</b></td><td>the tests themselves</td><td>a test that stays green although the rule is broken</td><td>when a test catches the break. <code>tests-only</code> tasks</td></tr>
+<tr><td><b>Full check</b></td><td>the whole feature</td><td>errors in style, lint, smells, architecture, tests or compilation</td><td>after 3 failed fixes Claude asks you</td></tr>
+<tr><td><b>Code review</b></td><td>the whole diff</td><td>findings, counted before anything is fixed</td><td>one review per set of tasks; the full check covers the fixes</td></tr>
+<tr><td><b>You, in the app</b></td><td>what tests cannot see</td><td>what you tell Claude</td><td>when you merge</td></tr>
+</tbody>
+</table></div>
+<div class="grid" style="margin-top:18px">
+<div class="card" style="background:var(--bg)"><h3>The signal is a fact</h3>For the checks, Claude does not judge its own work. Gradle passes or fails, and <code>wf.py</code> writes down the result and the commit.</div>
+<div class="card" style="background:var(--bg)"><h3>The loops have a limit</h3>After 3 failed fixes the checks stop and ask you. Without a limit, an agent can turn in circles and burn tokens.</div>
+<div class="card" style="background:var(--bg)"><h3>The weak point</h3>Claude starts the checks because the instructions say so; nothing starts them by itself. If it skips one, the next gate refuses, but only then.</div>
+</div>
+</div>
+</section>
+
+<section class="band" id="verify">
+<div class="wrap">
+<h2>Our verification infrastructure: what can catch a mistake</h2>
+<p>These are the tools that give the loops their signal. For the code itself we have a strong set. For the real world (Firebase, the screens, a running iPhone app) there is only you.</p>
+<figure>
+<div class="svgwrap">
+<svg class="loop" viewBox="0 0 990 386" role="img" aria-label="Eight kinds of mistake travel towards the users and meet six walls. Five are stopped by the compiler, style and lint, unit tests, architecture rules or the code review. A hidden button, a wrong Firestore query and an iOS-only bug pass every automatic wall and are stopped only if you see them in the app.">
+<g fill="none" stroke="currentColor" stroke-width="1.5" opacity=".35"><path d="M330 48V380"/><path d="M436 48V380"/><path d="M542 48V380"/><path d="M648 48V380"/><path d="M754 48V380"/><path d="M860 48V380"/></g>
+<text x="950" y="36" text-anchor="middle">users</text><text x="330" y="36" text-anchor="middle">compiler</text><text x="436" y="20" text-anchor="middle">style, lint,</text><text x="436" y="36" text-anchor="middle">smells</text><text x="542" y="20" text-anchor="middle">unit</text><text x="542" y="36" text-anchor="middle">tests</text><text x="648" y="20" text-anchor="middle">architecture</text><text x="648" y="36" text-anchor="middle">rules</text><text x="754" y="20" text-anchor="middle">code</text><text x="754" y="36" text-anchor="middle">review</text><text x="860" y="20" text-anchor="middle">you, in</text><text x="860" y="36" text-anchor="middle">the app</text>
+<text x="10" y="82">Code that does not compile</text><path d="M262 78H321" stroke="currentColor" stroke-width="2.5" fill="none"/><rect x="322" y="67" width="16" height="22" rx="3" fill="currentColor"/>
+<text x="10" y="122">Messy or risky code</text><path d="M262 118H427" stroke="currentColor" stroke-width="2.5" fill="none"/><rect x="428" y="107" width="16" height="22" rx="3" fill="currentColor"/>
+<text x="10" y="162">Wrong rule in a ViewModel or mapper</text><path d="M262 158H533" stroke="currentColor" stroke-width="2.5" fill="none"/><rect x="534" y="147" width="16" height="22" rx="3" fill="currentColor"/>
+<text x="10" y="202">ui code that imports Firebase</text><path d="M262 198H639" stroke="currentColor" stroke-width="2.5" fill="none"/><rect x="640" y="187" width="16" height="22" rx="3" fill="currentColor"/>
+<text x="10" y="242">Something the issue asked is missing</text><path d="M262 238H745" stroke="currentColor" stroke-width="2.5" fill="none"/><rect x="746" y="227" width="16" height="22" rx="3" fill="currentColor"/>
+<text x="10" y="282" style="fill:var(--accInk)">A button hidden on a small screen</text><path d="M262 278H851" stroke="#ff4a1c" stroke-width="2.5" fill="none"/><path d="M870 278H944" stroke="#ff4a1c" stroke-width="2.5" stroke-dasharray="6 5" fill="none" marker-end="url(#arR)"/><rect x="852" y="267" width="16" height="22" rx="3" fill="none" stroke="#ff4a1c" stroke-width="2.5"/>
+<text x="10" y="322" style="fill:var(--accInk)">A wrong Firestore query</text><path d="M262 318H851" stroke="#ff4a1c" stroke-width="2.5" fill="none"/><path d="M870 318H944" stroke="#ff4a1c" stroke-width="2.5" stroke-dasharray="6 5" fill="none" marker-end="url(#arR)"/><rect x="852" y="307" width="16" height="22" rx="3" fill="none" stroke="#ff4a1c" stroke-width="2.5"/>
+<text x="10" y="362" style="fill:var(--accInk)">A bug only when running on iOS</text><path d="M262 358H851" stroke="#ff4a1c" stroke-width="2.5" fill="none"/><path d="M870 358H944" stroke="#ff4a1c" stroke-width="2.5" stroke-dasharray="6 5" fill="none" marker-end="url(#arR)"/><rect x="852" y="347" width="16" height="22" rx="3" fill="none" stroke="#ff4a1c" stroke-width="2.5"/>
+</svg>
+</div>
+<figcaption>Each line is a mistake on its way to the users. A solid block is the wall made to stop it. The red ones pass every automatic wall: only you can stop them, by trying the app.</figcaption>
+</figure>
+<h3 style="margin-top:28px">What we have</h3>
+<div class="tbl"><table>
+<thead><tr><th>Tool</th><th>What it covers</th><th>When it runs</th></tr></thead>
+<tbody>
+<tr><td><b>Compilation</b></td><td>Kotlin for Android, the shared code and iOS</td><td>quick check (without iOS), full check</td></tr>
+<tr><td><b>Unit tests</b></td><td>about 90: mappers, and the admin panel's data source, repository, ViewModels and form. Fakes replace Firebase</td><td>quick check, full check</td></tr>
+<tr><td><b>Style, lint, smells</b></td><td>ktlint, Android Lint, detekt</td><td>full check</td></tr>
+<tr><td><b>Architecture rules</b></td><td>11 rules, such as: domain imports no framework, ui does not import Firebase, features do not import each other. The rules have tests of their own</td><td>full check</td></tr>
+<tr><td><b>Code review</b></td><td>two reviewers: Standards and Spec</td><td>once, after the full check</td></tr>
+<tr><td><b>Break the code</b></td><td>shows that a test can fail, on the 1 to 3 most important rules; done by Claude, not by a tool</td><td>tests-only tasks</td></tr>
+<tr><td><b>Gates and evidence</b></td><td><code>wf.py</code> ties each result to one commit and refuses a step without proof. It has 19 tests of its own</td><td>every step</td></tr>
+</tbody>
+</table></div>
+<h3 style="margin-top:28px">What nothing checks automatically yet</h3>
+<div class="grid">
+<div class="card"><h3>Real Firebase</h3>The tests use fakes, so a wrong query or a refused permission still passes. This is the biggest gap.</div>
+<div class="card"><h3>The screens</h3>No UI tests: layout, navigation and whole user journeys are checked by hand.</div>
+<div class="card"><h3>Running on iOS</h3>The iOS code is compiled, but its tests and the app do not run. That needs a Mac.</div>
+<div class="card"><h3>Another computer</h3>No CI: the checks run only on your machine, so a local setting can hide a problem.</div>
+</div>
+<div class="warn"><b>What this means for you:</b> the "check in the app before merging" list in the pull request is not a formality. It is there for the red lines above.</div>
+</div>
+</section>
+
+<section class="band acc" id="asked">
+<div class="wrap">
+<h2>The only moments you are asked</h2>
+<p class="lead">Everything else happens without you.</p>
+<div class="grid" style="margin-top:16px" id="asks"></div>
+</div>
+</section>
+
+<section class="band" id="type">
+<div class="wrap">
+<h2>What to type</h2>
+<p>Everything starts with <code>/run-workflow</code>. Answer these questions to get the exact command.</p>
+<div class="chooser" id="chooser"></div>
+<div class="tbl"><table>
+<thead><tr><th>You type</th><th>What happens</th><th>Use it when</th></tr></thead>
+<tbody id="opts"></tbody>
+</table></div>
+<div class="warn"><b>Two things you never need to type.</b> Grilling: Claude asks "grill first, or skip?" every time (answer in advance with <code>--grill-first</code> or <code>--no-grill</code>). A second feature: if another unmerged feature already uses your folder, the new one automatically gets its own folder (a worktree), and your IDE stays on the first one.</div>
+</div>
+</section>
+
+<section class="band dark" id="cases">
+<div class="wrap">
+<h2>Every case</h2>
+<p class="lead">Open the one you are in. White chips are you, red ones are where the inspector checks.</p>
+<div id="caselist" style="margin-top:16px"></div>
+</div>
+</section>
+
+<section class="band" id="gates">
+<div class="wrap">
+<h2>The inspector's rules</h2>
+<p>These are the stamps. If one is missing, <code>wf.py</code> stops and its message says what to do. Any new commit makes the last check out of date, so the check runs again.</p>
+<div class="rows" id="gaterows"></div>
+<p style="margin-top:14px">Checks count their failures. The first failure is free; then 3 fixes are allowed (<code>max_attempts</code> in <code>config.json</code>). For a task, it is then blocked and you decide. For the full check, Claude asks you, and only your "go on" gives 3 new tries.</p>
+</div>
+</section>
+
+<section class="band" id="kinds" style="background:var(--card)">
+<div class="wrap">
+<h2>Task kinds and the two checks</h2>
+<div class="grid" style="margin-top:12px">
+<div class="card" style="background:var(--bg)"><div class="big">tdd</div><h3>New logic and bug fixes</h3>ViewModel, mapper, repository, use case. A failing test first, then the code, then clean up.</div>
+<div class="card" style="background:var(--bg)"><div class="big">no-tdd</div><h3>Things tests don't fit</h3>Layout, theme, Gradle, docs. Just implemented; proof is an app step or another note.</div>
+<div class="card" style="background:var(--bg)"><div class="big">tests-only</div><h3>Tests for existing code</h3>Writes the tests, then breaks the code on purpose to prove they can fail.</div>
+</div>
+<div class="grid" style="margin-top:14px">
+<div class="card" style="background:var(--bg)"><h3>Quick check, after each task</h3>Compiles the shared code and runs the Android host tests. Fast feedback on one task.</div>
+<div class="card" style="background:var(--bg)"><h3>Full check, before the review and the PR</h3>Code style, lint, code smells, architecture rules, all tests, compilation. Proof that everything works together.</div>
+<div class="card" style="background:var(--bg)"><h3>Code review, once per feature</h3>Two reviewers read the whole diff in parallel: <b>Standards</b> (the project skills: SOLID, coroutines, flows, Compose, navigation…) and <b>Spec</b> (does it do what the issue asked?).</div>
+</div>
+</div>
+</section>
+
+<section class="band" id="pr">
+<div class="wrap">
+<h2>What you get in the pull request</h2>
+<p>Claude writes the top part; <code>wf.py</code> adds the rest from what was recorded, so it cannot be made up.</p>
+<div class="grid" style="margin-top:12px" id="prparts"></div>
+<p style="margin-top:14px"><b>Your job at the end:</b> tick the "check in the app" boxes on a real device, then merge. Within a minute the board moves the feature to Done, closes the issues, deletes the run's working files and its extra folder.</p>
+</div>
+</section>
+
+<section class="band dark" id="files">
+<div class="wrap">
+<h2>Where things live</h2>
+<div class="tbl"><table>
+<thead><tr><th>Path (under the project's <code>.claude/</code>, unless it starts with <code>~</code>)</th><th>What it is</th></tr></thead>
+<tbody id="filerows"></tbody>
+</table></div>
+<p style="margin-top:14px"><b>The board:</b> <code>/run-workflow --dashboard</code> opens <code>http://127.0.0.1:8787/</code>. One card per feature with its tasks, status, failed checks, review result, tokens and estimated cost. It also runs <code>wf.py sync</code> every minute.</p>
+</div>
+</section>
+
+<section class="band" id="improve">
+<div class="wrap">
+<h2>Improving it: where to change what</h2>
+<p>The workflow has two halves. <b>Instructions</b> (what Claude should do) are Markdown skills. <b>Rules</b> (what is allowed) are Python in <code>wf.py</code>. A rule that matters goes in Python, because Claude may forget an instruction but cannot get past a rule.</p>
+<div class="rows" id="changerows"></div>
+<div class="grid" style="margin-top:18px">
+<div class="card"><h3>Run the workflow's own tests</h3><code>python -m unittest discover -s .claude/workflow/tests</code><br>19 tests, about a minute, need only Python and git. Run them after any change to the engine.</div>
+<div class="card"><h3>Add a command</h3>A new class with <code>@register</code> in <code>wflow/commands/&lt;phase&gt;.py</code>. Nothing else changes. A new rule goes in <code>gates.py</code>, with a test.</div>
+<div class="card"><h3>What to build next</h3>See the roadmap in <code>.claude/workflow/docs/</code>. It is kept in a private repository, not in the public one.</div>
+</div>
+<div class="warn"><b>Saving is automatic, publishing is your decision.</b> The project's git ignores <code>.claude/</code>, so the workflow has two repositories of its own. Each time Claude finishes a reply, a hook saves any change to the private one and says so in one line. When it is ready to be seen, run <code>bash .claude/scripts/backup-workflow.sh --publish "what changed"</code>: that also updates the <a style="color:inherit" href="https://github.com/YassineAzaiez/claude-workflow">public one</a> and the web page of this guide, without the private files.</div>
+</div>
+</section>
+
+<section class="band" id="words" style="background:var(--card)">
+<div class="wrap">
+<h2>Words used</h2>
+<div class="grid" style="margin-top:12px" id="wordlist"></div>
+</div>
+</section>
+
+<footer>Guide to the run-workflow of this project. Details: <code>.claude/workflow/README.md</code> and <code>.claude/workflow/COMMANDS.md</code>.</footer>
+
+<script>
+{
+const esc=s=>String(s);
+const steps=[
+{n:"0",name:"Preflight",sub:"get ready",who:"cw",what:["Closes out features you merged (sync) and lists the runs.","Tells you which other features are not merged yet.","Checks your folder has no uncommitted changes, and GitHub login.","Starts the board and gives you its link.","Finds the feature's GitHub issue: the one you named, a clear match, or none.","Asks you: grill first, or skip?","Creates the run with a short name (the slug)."],cmd:"sync, list, init",you:"Pick the issue if several match. Answer grill or skip.",files:"runs/<slug>/state.json, issue.md"},
+{n:"1",name:"Spec",sub:"what to build",who:"yc",what:["If you chose grilling: questions one at a time until you agree.","Reads the code the feature touches.","Writes spec.md. If the issue already describes the feature, only what it leaves open: unclear points, missed cases, hidden scenarios (errors, empty states, process death)."],cmd:"none",you:"Answer the grill questions, if any.",files:"runs/<slug>/spec.md"},
+{n:"2",name:"Tasks",sub:"cut it up",who:"ycw",what:["Follows the to-tickets skill: cuts the feature into vertical slices, each testable on its own and small enough for one fresh context.","Refactoring that makes the feature easier goes first. Each task names the tasks that block it.","A change across the whole codebase is done in three moves: add the new form, move the callers in batches, delete the old form.","Each task gets a kind (tdd, no-tdd, tests-only) and acceptance criteria.","Shows you the list and asks: is the size right, are the dependencies right, should any be merged or split, OK to start?"],cmd:"tasks, approve",you:"Read the spec and the tasks. Ask for changes, or say yes.",files:"runs/<slug>/tasks.json"},
+{n:"3",name:"Setup",sub:"issue + branch",who:"cw",what:["Puts the spec on the GitHub issue (creates one if there was none). One issue per feature.","Creates feature/<slug> from dev.","If another unmerged feature uses your folder, makes a separate folder (worktree) for this one."],cmd:"publish, branch",you:"Nothing.",files:"the GitHub issue, the branch"},
+{n:"4",name:"Build",sub:"task by task",who:"cw",what:["For each task: start, load the matching skills, write code by its kind, commit.","Quick check on that commit. Fail: fix, amend, check again (3 fixes, then blocked).","Tests-only: break the code on purpose and see a test fail.","Write the evidence, then mark done. Done is refused without both."],cmd:"task start, check --quick, evidence, task done (bug, note)",you:"Only if a task is blocked: decide how to go on.",files:"commits, evidence in state.json, check-quick.log"},
+{n:"5",name:"Full check",sub:"all together",who:"cw",what:["Runs everything on the last commit: style, lint, smells, architecture rules, tests, compilation.","Fixes and commits until it passes.","Counts failures; after 3 fixes it stops and asks you."],cmd:"check, retry",you:"Only if it keeps failing: say go on, or stop.",files:"check-full.log"},
+{n:"6",name:"Review",sub:"second opinion",who:"cw",what:["Two reviewers read the whole diff: Standards (project skills) and Spec (the issue).","The number of findings is recorded before anything is fixed.","Right findings are fixed in new commits; wrong ones go under Left over with a reason.","Full check again after fixes."],cmd:"review, check",you:"Only for a big fix or one that changes what you would see.",files:"review in state.json"},
+{n:"7",name:"Pull request",sub:"show the work",who:"cw",what:["Writes pr.md: what was done, review result, bugs fixed, left over.","Adds the generated parts: check-in-the-app list, criteria table, broken-on-purpose list, Closes #issue.","Refused unless all tasks are done, the full check passed on this commit and the review happened."],cmd:"pr",you:"Nothing yet.",files:"runs/<slug>/pr.md, the PR on GitHub"},
+{n:"8",name:"Report",sub:"your turn",who:"yc",what:["Claude gives you the PR link, tasks, check results, review findings, bugs fixed and the steps to check in the app.","You test those steps on a device and merge."],cmd:"none",you:"Test in the app. Merge.",files:""},
+{n:"✓",name:"After merge",sub:"automatic",who:"w",what:["Within a minute (the board) or at the next start: issues closed, cards to Done.","Working files deleted, extra folder removed. state.json stays for the board's history.","Changes asked after the PR: new tasks (add-task), then steps 4 to 7 again, with a new review."],cmd:"sync (add-task)",you:"Nothing.",files:"only state.json remains"}
+];
+const tagOf={y:'<span class="tag y">You</span>',c:'<span class="tag c">Claude</span>',w:'<span class="tag w">wf.py</span>'};
+const st=document.getElementById('stations'),panel=document.getElementById('panel');
+st.innerHTML=steps.map((s,i)=>`<button class="st" role="tab" id="st${i}" aria-selected="false" type="button"><i></i><span>${s.n==="✓"?"":s.n+". "}${s.name}</span><em>${s.sub}</em></button>`).join('');
+let cur=0;
+function show(i){
+cur=(i+steps.length)%steps.length;const s=steps[cur];
+st.querySelectorAll('.st').forEach((b,j)=>b.setAttribute('aria-selected',j===cur));
+panel.innerHTML=`<div><h3>${s.n==="✓"?"":"Step "+s.n+": "}${s.name}</h3><div class="who">${[...s.who].map(k=>tagOf[k]).join('')}</div><ul>${s.what.map(w=>`<li>${w}</li>`).join('')}</ul></div>
+<div><div class="box"><h4>You</h4>${s.you}</div><div class="box"><h4>wf.py commands</h4><code>${s.cmd}</code></div>${s.files?`<div class="box"><h4>Files</h4>${s.files}</div>`:''}</div>`;
+document.getElementById('st'+cur).scrollIntoView({block:'nearest',inline:'nearest'});
+}
+st.addEventListener('click',e=>{const b=e.target.closest('.st');if(b)show(+b.id.slice(2))});
+document.getElementById('prev').onclick=()=>show(cur-1);
+document.getElementById('next').onclick=()=>show(cur+1);
+addEventListener('keydown',e=>{if(e.target.closest('input,textarea'))return;if(e.key==='ArrowRight')show(cur+1);if(e.key==='ArrowLeft')show(cur-1)});
+show(0);
+
+document.getElementById('asks').innerHTML=[
+["Which issue?","Only when several open issues could match the feature."],
+["Grill or skip?","Before the spec. With grill, then the questions."],
+["OK to start?","You check the spec and the tasks: their size, their order, any to merge or split. Then you say yes."],
+["Something is stuck","A task blocked after 3 fixes, or the full check keeps failing."],
+["A big review fix","One that is large or changes what you would see."],
+["Test and merge","You tick the app checks and merge the pull request."]
+].map(([t,d],i)=>`<div class="card" style="background:rgba(0,0,0,.16)"><div class="big" style="color:#fff">${i+1}</div><h3>${t}</h3>${d}</div>`).join('');
+
+const qs=[
+{q:"Is it a bug reported by QA or a user?",yes:{cmd:"/run-workflow #<bug issue>",why:"A reported bug has its own issue and its own run, always test first (case G)."}},
+{q:"Has this feature already been started? (see wf.py list or the board)",yes:{cmd:"/run-workflow --resume <name>",why:"Continues where it stopped; nothing is redone (case D)."}},
+{q:"Do you only want to look at the board?",yes:{cmd:"/run-workflow --dashboard",why:"Starts the board and gives the link; nothing else (case E)."}},
+{q:"Does the feature already have a GitHub issue?",yes:{cmd:"/run-workflow #<issue number>",why:"Uses that issue; the spec only adds what it leaves open (case B)."},no:{cmd:"/run-workflow <describe the feature>",why:"Claude searches for a matching issue, and creates one only if none exists (case A)."}}
+];
+const ch=document.getElementById('chooser');let qi=0,trail=[];
+function ask(){
+const q=qs[qi];
+ch.innerHTML=`${trail.length?`<div class="trail">${trail.join(' · ')}</div>`:''}<div class="q">${q.q}</div><button class="btn fill" id="cy" type="button">Yes</button><button class="btn" id="cn" type="button">No</button>`;
+document.getElementById('cy').onclick=()=>done(q.yes);
+document.getElementById('cn').onclick=()=>{trail.push(q.q.split('?')[0]+': no');if(q.no)return done(q.no);qi++;ask()};
+}
+function done(r){
+ch.innerHTML=`<div class="trail">${trail.join(' · ')}</div><div class="q">Type this:</div><div class="answer">${r.cmd}</div><p>${r.why}</p><p style="opacity:.8">Then Claude asks: grill first, or skip? If another feature is running, this one gets its own folder by itself.</p><button class="btn" id="again" type="button">Start again</button>`;
+document.getElementById('again').onclick=()=>{qi=0;trail=[];ask()};
+}
+ask();
+
+document.getElementById('opts').innerHTML=[
+["/run-workflow add search to the admin panel","the normal run, from a description","the feature has no issue yet"],
+["/run-workflow #12","uses issue 12 instead of creating one","the feature already has an issue"],
+["(nothing extra)","Claude asks: grill first, or skip? with its advice","every time, by default"],
+["--grill-first","grills without asking","you know you want the questions"],
+["--no-grill","skips without asking","small, clear features"],
+["--resume <name>","continues a run where it stopped","session ended, context lost, blocked task answered"],
+["--dashboard","only opens the board","you just want to look"],
+["--worktree","separate folder even if nothing else runs","rarely: it is automatic when needed"]
+].map(r=>`<tr><td><code>${r[0]}</code></td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('');
+
+const f=a=>`<div class="flow">${a.map(x=>x[0]==='!'?`<span class="y">${x.slice(1)}</span>`:x[0]==='*'?`<span class="r">${x.slice(1)}</span>`:x==='>'?'<s>→</s>':`<span>${x}</span>`).join('')}</div>`;
+const cases=[
+["A","A clear feature, no issue yet","/run-workflow show the product count in the header",["init",">","spec (full)",">","tasks",">","!you approve",">","*one new issue",">","build",">","*full check",">","*review",">","*PR",">","!you test + merge"],"You are asked before the work starts, and at the merge."],
+["B","The feature already has an issue","/run-workflow #12",["issue described?",">","spec = only what it leaves open",">","comment on #12"],"An empty issue gets a full spec as its description. Without #12, Claude searches open issues: one clear match is used, several means it asks you. Tasks never get issues of their own."],
+["C","Grill first, or skip","(asked every time)",["!grill",">","questions one by one",">","agreement",">","normal flow"],"Say skip and it goes straight to the spec. Answer in advance with --grill-first or --no-grill. Claude recommends grill for big, unclear or risky features."],
+["D","Continue an unfinished run","/run-workflow --resume admin-list-refresh",["show",">","says where it stopped",">","continues"],"Use it after closing the session, after the context filled up, or after you answered a blocked task. Spec, tasks and state are reused."],
+["E","Just look at the board","/run-workflow --dashboard",["board at 127.0.0.1:8787"],"Cards with tasks, status, failed checks, review result, tokens and cost. Merged features move to Done by themselves."],
+["F","Two features at the same time","(nothing to type)",["feature 1 uses your folder",">","you start feature 2",">","*branch sees it",">","feature 2 gets its own folder"],"Both start from dev, so feature 2 does not contain feature 1's code. The new folder needs its own first Gradle build. Pick different modules: shared files like Koin modules and navigation cause conflicts."],
+["G","A bug reported by QA or a user","/run-workflow #87",["failing test",">","fix",">","test passes",">","*PR: Closes #87"],"Its own issue, its own run, always tdd."],
+["H","A bug found while building","(nothing to type)",["failing test + fix in one commit",">","wf.py bug",">","listed in the PR"],"No new issue, no new run. If the fix is big or visible, Claude blocks the task and asks you."],
+["I","A task is stuck, or the full check keeps failing","",["check fails",">","fix (3 times)",">","*blocked",">","!you decide",">","start again or retry"],"A blocked task gets 3 new tries when it starts again. The full check gets 3 new tries only after you say go on."],
+["J","The review finds problems","",["2 reviewers",">","*findings recorded",">","fix the right ones",">","*full check again"],"Wrong findings go under Left over with the reason. A big or visible fix: you are asked first."],
+["K","Changes after the PR is open","just tell Claude",["!you confirm",">","add-task",">","build",">","*full check",">","*new review",">","PR updated"],"Starting a new task clears the old review, so a new review is required."],
+["L","After you merge","(nothing)",["*sync",">","issues closed",">","Done",">","files deleted"],"Only state.json stays, so the board keeps the history."]
+];
+document.getElementById('caselist').innerHTML=cases.map(c=>`<details style="background:#1f1a17"><summary><b>${c[0]}</b>${c[1]}</summary>${c[2]?`<p><code>${c[2]}</code></p>`:''}${f(c[3])}<p>${c[4]}</p></details>`).join('');
+
+document.getElementById('gaterows').innerHTML=[
+["Start a task","the tasks it waits for are done, and no uncommitted changes"],
+["Run any check","no uncommitted changes (the result belongs to one commit)"],
+["Mark a task done","a commit, a passing check on that exact commit, evidence written, the named tests exist"],
+["Record the review","every task done, and the full check passed on this commit"],
+["Open the pull request","the same, plus a review whose commit is still on the branch, and the named tests still exist"]
+].map(r=>`<div class="row"><b>${r[0]}</b><span>refused until ${r[1]}</span></div>`).join('');
+
+document.getElementById('prparts').innerHTML=[
+["What was done","one line per task (Claude)"],
+["Review","findings found and fixed (Claude)"],
+["Left over","known limits and follow-ups (Claude)"],
+["Check in the app before merging","checkboxes for you, from the evidence (wf.py)"],
+["Acceptance criteria","each criterion and the test that proves it (wf.py)"],
+["Broken on purpose","which change was caught by which test (wf.py)"],
+["Bugs found and fixed","from wf.py bug, with their tests (wf.py)"],
+["Closes #…","closes the issues when merged (wf.py)"]
+].map(r=>`<div class="card"><h3>${r[0]}</h3>${r[1]}</div>`).join('');
+
+document.getElementById('filerows').innerHTML=[
+["skills/run-workflow/SKILL.md","Claude's instructions for every step"],
+["~/.claude/skills/","the 5 personal skills it uses: grilling and to-spec (step 1), to-tickets (step 2), tdd (step 4), pr (step 7)"],
+["skills/kmp-code-review/","the code review: two reviewers and the project skills they check"],
+["workflow/config.json","project settings: base branch dev, check commands, max attempts, prices"],
+["workflow/scripts/wf.py","the inspector (its code is in wflow/)"],
+["workflow/scripts/dashboard.py","the board (its code is in wfdash/)"],
+["workflow/runs/<slug>/","one folder per feature: state.json, spec.md, tasks.json, evidence, pr.md, logs"],
+["workflow/README.md, COMMANDS.md","the written guide and every command in detail"],
+["scripts/autosave-workflow.sh","runs by itself after each reply (a Stop hook in settings.json); saves changes to the private repository, never publishes"],
+["scripts/backup-workflow.sh","saves every change to the private repository; with --publish, also to the public one"],
+["workflow/docs/","this guide, and the roadmap of what to build next (private)"],
+["workflow/tests/","the inspector's own tests"]
+].map(r=>`<tr><td><code>${r[0]}</code></td><td>${r[1]}</td></tr>`).join('');
+
+document.getElementById('changerows').innerHTML=[
+["Change what Claude does in a step","skills/run-workflow/SKILL.md"],
+["Change how a feature is cut into tasks","~/.claude/skills/to-tickets/SKILL.md, or our differences in step 2 of run-workflow"],
+["Change a rule (what is refused)","workflow/scripts/wflow/gates.py, plus a test"],
+["Change a command","workflow/scripts/wflow/commands/ (plan, setup, build, finish, view)"],
+["Change what the review checks","skills/kmp-code-review/SKILL.md (its skill table)"],
+["Change checks, branch, attempts, prices","workflow/config.json"],
+["Change GitHub behaviour","workflow/scripts/wflow/tracker.py"],
+["Change the board","workflow/dashboard/ (page) and scripts/wfdash/ (server)"]
+].map(r=>`<div class="row"><b>${r[0]}</b><code>${r[1]}</code></div>`).join('');
+
+document.getElementById('wordlist').innerHTML=[
+["Run / slug","one feature going through the workflow, and its short name"],
+["Task","a small slice of the feature that can be tested on its own"],
+["Acceptance criterion","one behaviour a test or an app step can confirm"],
+["Gate","a rule wf.py checks before a step: the stamp"],
+["Evidence","the proof written down for each criterion"],
+["Feedback loop","do, check, get a signal, fix, check again"],
+["Verification infrastructure","all the tools that can say whether the code is right"],
+["Blocked","a task that failed too often and waits for you"],
+["Worktree","a second copy of the project in another folder, on its own branch"],
+["Grill","Claude questioning you until you agree on what to build"]
+].map(r=>`<div class="card" style="background:var(--bg)"><h3>${r[0]}</h3>${r[1]}</div>`).join('');
+}
+</script>
+</body>
+</html>

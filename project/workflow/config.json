@@ -1,0 +1,51 @@
+{
+  "project_name": "nutriSport",
+  "base_branch": "dev",
+  "branch_prefix": "feature/",
+  "github": true,
+  "checks": {
+    "quick": "./gradlew compileCommonMainKotlinMetadata testAndroidHostTest --continue --console=plain -q",
+    "full": "bash .claude/scripts/run-tests.sh"
+  },
+  "max_attempts": 3,
+  "worktree_files": [
+    "local.properties",
+    "androidApp/google-services.json",
+    "iosApp/iosApp/GoogleService-Info.plist"
+  ],
+  "worktree_dirs": [
+    ".claude/scripts",
+    ".claude/skills",
+    ".claude/workflow/scripts"
+  ],
+  "cost": {
+    "note": "Estimate at API list prices (USD per million tokens). cache_write is assumed to be 1.25x input (5 min) and 2x input (1 h). usd_to_eur is a placeholder: update it.",
+    "usd_to_eur": 0.86,
+    "prices": {
+      "claude-fable-5-2": {
+        "input": 8,
+        "output": 40,
+        "cache_read": 0.2,
+        "fast_multiplier": 2
+      },
+      "claude-opus-5-5": {
+        "input": 4,
+        "output": 20,
+        "cache_read": 0.2,
+        "fast_multiplier": 2
+      },
+      "claude-sonnet-5-5": {
+        "input": 2,
+        "output": 10,
+        "cache_read": 0.1,
+        "fast_multiplier": 1
+      },
+      "claude-haiku-5-5": {
+        "input": 0.1,
+        "output": 0.5,
+        "cache_read": 0.01,
+        "fast_multiplier": 1
+      }
+    }
+  }
+}
